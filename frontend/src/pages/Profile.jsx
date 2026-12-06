@@ -76,8 +76,8 @@ function Profile() {
                     </>
                 )}
 
-                <Link to="/change-password">
-                    <button type="button">Change Password</button>
+                <Link to="/change-password" className="change-password-link">
+                Change Password
                 </Link>
 
                 <button type="button" onClick={handleLogout}>
