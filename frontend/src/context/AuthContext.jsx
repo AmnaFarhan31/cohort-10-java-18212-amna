@@ -3,11 +3,16 @@ import { useState } from "react";
 import { AuthContext } from "./AuthContextValue";
 import api from "../services/api";
 
-
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(() => {
-        const savedUser = sessionStorage.getItem("user");
-        return savedUser ? JSON.parse(savedUser) : null;
+        try {
+            const savedUser = sessionStorage.getItem("user");
+            return savedUser ? JSON.parse(savedUser) : null;
+        } catch  {
+            sessionStorage.removeItem("user");
+            sessionStorage.removeItem("token");
+            return null;
+        }
     });
 
     const [loading, setLoading] = useState(false);
