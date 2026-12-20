@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import contactService from "../services/contactService";
 import { useAuth } from "../context/useAuth";
@@ -13,8 +13,15 @@ function Contacts() {
     const [searchKeyword, setSearchKeyword] = useState("");
     const [page, setPage] = useState(0);
     const [totalPages, setTotalPages] = useState(0);
-    const [loading, setLoading] = useState(true);
+    const [refreshKey, setRefreshKey] = useState(0);
+    const [completedRequestKey, setCompletedRequestKey] = useState(null);
+    const [deletingId, setDeletingId] = useState(null);
     const [error, setError] = useState("");
+
+    const requestGeneration = useRef(0);
+
+    const requestKey = `${searchKeyword}|${page}|${refreshKey}`;
+    const loading = completedRequestKey !== requestKey;
 
     const handleLogout = () => {
         logout();
@@ -23,28 +30,46 @@ function Contacts() {
 
     useEffect(() => {
         let isActive = true;
+        const currentGeneration = ++requestGeneration.current;
 
         const fetchContacts = async () => {
             try {
                 const response = searchKeyword.trim()
-                    ? await contactService.searchContacts(searchKeyword, page, 10)
+                    ? await contactService.searchContacts(
+                        searchKeyword,
+                        page,
+                        10
+                    )
                     : await contactService.getAllContacts(page, 10);
 
-                if (!isActive) return;
+                if (
+                    !isActive ||
+                    currentGeneration !== requestGeneration.current
+                ) {
+                    return;
+                }
 
                 setContacts(response.data.content || []);
                 setTotalPages(response.data.totalPages || 0);
                 setError("");
             } catch (err) {
-                if (!isActive) return;
+                if (
+                    !isActive ||
+                    currentGeneration !== requestGeneration.current
+                ) {
+                    return;
+                }
 
                 setError(
                     err.response?.data?.message ||
                     "Unable to load contacts. Please try again."
                 );
             } finally {
-                if (isActive) {
-                    setLoading(false);
+                if (
+                    isActive &&
+                    currentGeneration === requestGeneration.current
+                ) {
+                    setCompletedRequestKey(requestKey);
                 }
             }
         };
@@ -54,22 +79,21 @@ function Contacts() {
         return () => {
             isActive = false;
         };
-    }, [page, searchKeyword]);
+    }, [page, searchKeyword, refreshKey, requestKey]);
 
     const handleSearch = (event) => {
         event.preventDefault();
-        setLoading(true);
-        setError("");
+
         setPage(0);
         setSearchKeyword(keyword.trim());
+        setRefreshKey((current) => current + 1);
     };
 
     const handleClearSearch = () => {
         setKeyword("");
-        setLoading(true);
-        setError("");
         setPage(0);
         setSearchKeyword("");
+        setRefreshKey((current) => current + 1);
     };
 
     const handleDelete = async (id) => {
@@ -79,42 +103,45 @@ function Contacts() {
 
         if (!confirmed) return;
 
-        setLoading(true);
+        const deleteGeneration = requestGeneration.current;
+
+        setDeletingId(id);
         setError("");
 
         try {
             await contactService.deleteContact(id);
 
+            if (deleteGeneration !== requestGeneration.current) {
+                return;
+            }
+
             if (contacts.length === 1 && page > 0) {
                 setPage((current) => current - 1);
             } else {
-                const response = searchKeyword.trim()
-                    ? await contactService.searchContacts(searchKeyword, page, 10)
-                    : await contactService.getAllContacts(page, 10);
-
-                setContacts(response.data.content || []);
-                setTotalPages(response.data.totalPages || 0);
-                setLoading(false);
+                setRefreshKey((current) => current + 1);
             }
         } catch (err) {
+            if (deleteGeneration !== requestGeneration.current) {
+                return;
+            }
+
             setError(
                 err.response?.data?.message ||
                 "Unable to delete contact."
             );
-            setLoading(false);
+        } finally {
+            setDeletingId(null);
         }
     };
 
     const handlePrevious = () => {
-        if (page > 0) {
-            setLoading(true);
+        if (page > 0 && !loading) {
             setPage((current) => current - 1);
         }
     };
 
     const handleNext = () => {
-        if (page + 1 < totalPages) {
-            setLoading(true);
+        if (page + 1 < totalPages && !loading) {
             setPage((current) => current + 1);
         }
     };
@@ -150,11 +177,14 @@ function Contacts() {
                     onChange={(event) => setKeyword(event.target.value)}
                 />
 
-                <button type="submit">Search</button>
+                <button type="submit" disabled={loading}>
+                    Search
+                </button>
 
                 <button
                     type="button"
                     onClick={handleClearSearch}
+                    disabled={loading}
                 >
                     Clear
                 </button>
@@ -188,7 +218,9 @@ function Contacts() {
                                 <div className="contact-actions">
                                     <button
                                         onClick={() =>
-                                            navigate(`/contacts/${contact.id}/edit`)
+                                            navigate(
+                                                `/contacts/${contact.id}/edit`
+                                            )
                                         }
                                     >
                                         Edit
@@ -196,8 +228,11 @@ function Contacts() {
 
                                     <button
                                         onClick={() => handleDelete(contact.id)}
+                                        disabled={deletingId !== null}
                                     >
-                                        Delete
+                                        {deletingId === contact.id
+                                            ? "Deleting..."
+                                            : "Delete"}
                                     </button>
                                 </div>
                             </div>
