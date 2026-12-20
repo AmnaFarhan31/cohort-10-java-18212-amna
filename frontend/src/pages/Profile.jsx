@@ -14,19 +14,34 @@ function Profile() {
     const [retryCount, setRetryCount] = useState(0);
 
     useEffect(() => {
+        let isActive = true;
+
         const fetchProfile = async () => {
             try {
-                setError("");
                 const response = await api.get("/users/profile");
+
+                if (!isActive) return;
+
                 setProfile(response.data);
+                setError("");
             } catch {
-                setError("Unable to load profile. Please try again or login again.");
+                if (!isActive) return;
+
+                setError(
+                    "Unable to load profile. Please try again or login again."
+                );
             } finally {
-                setLoading(false);
+                if (isActive) {
+                    setLoading(false);
+                }
             }
         };
 
         fetchProfile();
+
+        return () => {
+            isActive = false;
+        };
     }, [retryCount]);
 
     const handleRetry = () => {
@@ -55,7 +70,10 @@ function Profile() {
                         Retry
                     </button>
 
-                    <button type="button" onClick={() => navigate("/contacts")}>
+                    <button
+                        type="button"
+                        onClick={() => navigate("/contacts")}
+                    >
                         Contacts
                     </button>
 
@@ -74,13 +92,26 @@ function Profile() {
 
                 {profile && (
                     <>
-                        <p><strong>Full Name:</strong> {profile.fullName}</p>
-                        <p><strong>Email:</strong> {profile.email || "Not provided"}</p>
-                        <p><strong>Phone:</strong> {profile.phone || "Not provided"}</p>
+                        <p>
+                            <strong>Full Name:</strong> {profile.fullName}
+                        </p>
+
+                        <p>
+                            <strong>Email:</strong>{" "}
+                            {profile.email || "Not provided"}
+                        </p>
+
+                        <p>
+                            <strong>Phone:</strong>{" "}
+                            {profile.phone || "Not provided"}
+                        </p>
                     </>
                 )}
 
-                <Link to="/change-password" className="change-password-link">
+                <Link
+                    to="/change-password"
+                    className="change-password-link"
+                >
                     Change Password
                 </Link>
 
