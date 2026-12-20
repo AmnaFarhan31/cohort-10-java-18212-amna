@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import contactService from "../services/contactService";
 
@@ -17,11 +17,29 @@ function ContactForm() {
     const { id } = useParams();
     const navigate = useNavigate();
 
-    const [form, setForm] = useState(initialForm);
-    const [loadedId, setLoadedId] = useState(null);
-    const [error, setError] = useState("");
+    const [formState, setFormState] = useState({
+        contactId: "new",
+        values: initialForm,
+        error: "",
+    });
 
-    const loading = Boolean(id) && loadedId !== id;
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const submissionInProgress = useRef(false);
+
+    const currentId = id || "new";
+
+    const form =
+        formState.contactId === currentId
+            ? formState.values
+            : initialForm;
+
+    const error =
+        formState.contactId === currentId
+            ? formState.error
+            : "";
+
+    const loading =
+        Boolean(id) && formState.contactId !== currentId;
 
     useEffect(() => {
         let isActive = true;
@@ -34,34 +52,36 @@ function ContactForm() {
 
         const loadContact = async () => {
             try {
-                const response = await contactService.getContactById(id);
+                const response =
+                    await contactService.getContactById(id);
 
                 if (!isActive) return;
 
                 const contact = response.data;
 
-                setForm({
-                    firstName: contact.firstName || "",
-                    lastName: contact.lastName || "",
-                    email: contact.email || "",
-                    phone: contact.phone || "",
-                    address: contact.address || "",
-                    company: contact.company || "",
-                    notes: contact.notes || "",
+                setFormState({
+                    contactId: id,
+                    values: {
+                        firstName: contact.firstName || "",
+                        lastName: contact.lastName || "",
+                        email: contact.email || "",
+                        phone: contact.phone || "",
+                        address: contact.address || "",
+                        company: contact.company || "",
+                        notes: contact.notes || "",
+                    },
+                    error: "",
                 });
-
-                setError("");
             } catch (err) {
                 if (!isActive) return;
 
-                setError(
-                    err.response?.data?.message ||
-                    "Unable to load contact."
-                );
-            } finally {
-                if (isActive) {
-                    setLoadedId(id);
-                }
+                setFormState({
+                    contactId: id,
+                    values: initialForm,
+                    error:
+                        err.response?.data?.message ||
+                        "Unable to load contact.",
+                });
             }
         };
 
@@ -75,15 +95,45 @@ function ContactForm() {
     const handleChange = (event) => {
         const { name, value } = event.target;
 
-        setForm((previous) => ({
-            ...previous,
-            [name]: value,
-        }));
+        setFormState((previous) => {
+            const currentValues =
+                previous.contactId === currentId
+                    ? previous.values
+                    : initialForm;
+
+            return {
+                contactId: currentId,
+                values: {
+                    ...currentValues,
+                    [name]: value,
+                },
+                error: "",
+            };
+        });
     };
 
     const handleSubmit = async (event) => {
         event.preventDefault();
-        setError("");
+
+        if (submissionInProgress.current || loading) {
+            return;
+        }
+
+        if (id && error) {
+            return;
+        }
+
+        submissionInProgress.current = true;
+        setIsSubmitting(true);
+
+        setFormState((previous) => ({
+            contactId: currentId,
+            values:
+                previous.contactId === currentId
+                    ? previous.values
+                    : initialForm,
+            error: "",
+        }));
 
         try {
             if (id) {
@@ -94,10 +144,19 @@ function ContactForm() {
 
             navigate("/contacts");
         } catch (err) {
-            setError(
-                err.response?.data?.message ||
-                "Unable to save contact. Please try again."
-            );
+            setFormState((previous) => ({
+                contactId: currentId,
+                values:
+                    previous.contactId === currentId
+                        ? previous.values
+                        : form,
+                error:
+                    err.response?.data?.message ||
+                    "Unable to save contact. Please try again.",
+            }));
+        } finally {
+            submissionInProgress.current = false;
+            setIsSubmitting(false);
         }
     };
 
@@ -109,7 +168,9 @@ function ContactForm() {
         <div className="contact-form-container">
             <h1>{id ? "Edit Contact" : "Add Contact"}</h1>
 
-            {error && <p className="error-message">{error}</p>}
+            {error && (
+                <p className="error-message">{error}</p>
+            )}
 
             <form onSubmit={handleSubmit}>
                 <label>First Name</label>
@@ -170,13 +231,25 @@ function ContactForm() {
                     rows="4"
                 />
 
-                <button type="submit">
-                    {id ? "Update Contact" : "Save Contact"}
+                <button
+                    type="submit"
+                    disabled={
+                        isSubmitting ||
+                        loading ||
+                        (Boolean(id) && Boolean(error))
+                    }
+                >
+                    {isSubmitting
+                        ? "Saving..."
+                        : id
+                            ? "Update Contact"
+                            : "Save Contact"}
                 </button>
 
                 <button
                     type="button"
                     onClick={() => navigate("/contacts")}
+                    disabled={isSubmitting}
                 >
                     Cancel
                 </button>
