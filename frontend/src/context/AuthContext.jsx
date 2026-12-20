@@ -3,14 +3,27 @@ import { useState } from "react";
 import { AuthContext } from "./AuthContextValue";
 import api from "../services/api";
 
+const clearSessionStorage = () => {
+    try {
+        sessionStorage.removeItem("token");
+    } catch {
+        // Storage may be blocked by browser settings.
+    }
+
+    try {
+        sessionStorage.removeItem("user");
+    } catch {
+        // Storage may be blocked by browser settings.
+    }
+};
+
 export function AuthProvider({ children }) {
     const [user, setUser] = useState(() => {
         try {
             const savedUser = sessionStorage.getItem("user");
             return savedUser ? JSON.parse(savedUser) : null;
-        } catch  {
-            sessionStorage.removeItem("user");
-            sessionStorage.removeItem("token");
+        } catch {
+            clearSessionStorage();
             return null;
         }
     });
@@ -54,8 +67,7 @@ export function AuthProvider({ children }) {
     };
 
     const logout = () => {
-        sessionStorage.removeItem("token");
-        sessionStorage.removeItem("user");
+        clearSessionStorage();
         setUser(null);
     };
 
