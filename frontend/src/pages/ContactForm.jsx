@@ -172,88 +172,97 @@ function ContactForm() {
                 <p className="error-message">{error}</p>
             )}
 
-            <form onSubmit={handleSubmit}>
-                <label>First Name</label>
-                <input
-                    type="text"
-                    name="firstName"
-                    value={form.firstName}
-                    onChange={handleChange}
-                    required
-                />
+            
+<form onSubmit={handleSubmit}>
+    <label htmlFor="firstName">First Name</label>
+    <input
+        id="firstName"
+        type="text"
+        name="firstName"
+        value={form.firstName}
+        onChange={handleChange}
+        required
+    />
 
-                <label>Last Name</label>
-                <input
-                    type="text"
-                    name="lastName"
-                    value={form.lastName}
-                    onChange={handleChange}
-                    required
-                />
+    <label htmlFor="lastName">Last Name</label>
+    <input
+        id="lastName"
+        type="text"
+        name="lastName"
+        value={form.lastName}
+        onChange={handleChange}
+        required
+    />
 
-                <label>Email</label>
-                <input
-                    type="email"
-                    name="email"
-                    value={form.email}
-                    onChange={handleChange}
-                />
+    <label htmlFor="email">Email</label>
+    <input
+        id="email"
+        type="email"
+        name="email"
+        value={form.email}
+        onChange={handleChange}
+    />
 
-                <label>Phone</label>
-                <input
-                    type="text"
-                    name="phone"
-                    value={form.phone}
-                    onChange={handleChange}
-                />
+    <label htmlFor="phone">Phone</label>
+    <input
+        id="phone"
+        type="text"
+        name="phone"
+        value={form.phone}
+        onChange={handleChange}
+    />
 
-                <label>Address</label>
-                <input
-                    type="text"
-                    name="address"
-                    value={form.address}
-                    onChange={handleChange}
-                />
+    <label htmlFor="address">Address</label>
+    <input
+        id="address"
+        type="text"
+        name="address"
+        value={form.address}
+        onChange={handleChange}
+    />
 
-                <label>Company</label>
-                <input
-                    type="text"
-                    name="company"
-                    value={form.company}
-                    onChange={handleChange}
-                />
+    <label htmlFor="company">Company</label>
+    <input
+        id="company"
+        type="text"
+        name="company"
+        value={form.company}
+        onChange={handleChange}
+    />
 
-                <label>Notes</label>
-                <textarea
-                    name="notes"
-                    value={form.notes}
-                    onChange={handleChange}
-                    rows="4"
-                />
+    <label htmlFor="notes">Notes</label>
+    <textarea
+        id="notes"
+        name="notes"
+        value={form.notes}
+        onChange={handleChange}
+        rows="4"
+    />
 
-                <button
-                    type="submit"
-                    disabled={
-                        isSubmitting ||
-                        loading ||
-                        (Boolean(id) && Boolean(error))
-                    }
-                >
-                    {isSubmitting
-                        ? "Saving..."
-                        : id
-                            ? "Update Contact"
-                            : "Save Contact"}
-                </button>
+    <button
+        type="submit"
+        disabled={
+            isSubmitting ||
+            loading ||
+            (Boolean(id) && Boolean(error))
+        }
+    >
+        {isSubmitting
+            ? "Saving..."
+            : id
+                ? "Update Contact"
+                : "Save Contact"}
+    </button>
 
-                <button
-                    type="button"
-                    onClick={() => navigate("/contacts")}
-                    disabled={isSubmitting}
-                >
-                    Cancel
-                </button>
-            </form>
+    <button
+        type="button"
+        onClick={() => navigate("/contacts")}
+        disabled={isSubmitting}
+    >
+        Cancel
+    </button>
+</form>
+
         </div>
     );
 }
