@@ -18,15 +18,26 @@ function ContactForm() {
     const navigate = useNavigate();
 
     const [form, setForm] = useState(initialForm);
-    const [loading, setLoading] = useState(Boolean(id));
+    const [loadedId, setLoadedId] = useState(null);
     const [error, setError] = useState("");
 
+    const loading = Boolean(id) && loadedId !== id;
+
     useEffect(() => {
-        if (!id) return;
+        let isActive = true;
+
+        if (!id) {
+            return () => {
+                isActive = false;
+            };
+        }
 
         const loadContact = async () => {
             try {
                 const response = await contactService.getContactById(id);
+
+                if (!isActive) return;
+
                 const contact = response.data;
 
                 setForm({
@@ -38,17 +49,27 @@ function ContactForm() {
                     company: contact.company || "",
                     notes: contact.notes || "",
                 });
+
+                setError("");
             } catch (err) {
+                if (!isActive) return;
+
                 setError(
                     err.response?.data?.message ||
                     "Unable to load contact."
                 );
             } finally {
-                setLoading(false);
+                if (isActive) {
+                    setLoadedId(id);
+                }
             }
         };
 
         loadContact();
+
+        return () => {
+            isActive = false;
+        };
     }, [id]);
 
     const handleChange = (event) => {
