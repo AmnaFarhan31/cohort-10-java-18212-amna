@@ -1,4 +1,5 @@
 
+
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import Register from "../pages/Register";
@@ -19,7 +20,7 @@ function AppRoutes() {
                     path="/"
                     element={
                         <Navigate
-                            to={user ? "/profile" : "/login"}
+                            to={user ? "/contacts" : "/login"}
                             replace
                         />
                     }
@@ -77,7 +78,7 @@ function AppRoutes() {
                     path="*"
                     element={
                         <Navigate
-                            to={user ? "/profile" : "/login"}
+                            to={user ? "/contacts" : "/login"}
                             replace
                         />
                     }

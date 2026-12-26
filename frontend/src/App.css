@@ -17,7 +17,6 @@ textarea {
 }
 
 /* Authentication */
-
 .auth-container {
     min-height: 100vh;
     display: flex;
@@ -101,7 +100,6 @@ textarea {
 }
 
 /* Messages */
-
 .error-message,
 .success-message {
     padding: 12px;
@@ -122,6 +120,15 @@ textarea {
 
 /* Profile */
 
+@media (max-width: 480px) {
+    .auth-card {
+        padding: 25px 20px;
+    }
+
+    .auth-card h2 {
+        font-size: 23px;
+    }
+}
 .change-password-link {
     display: inline-block;
     padding: 10px 20px;
